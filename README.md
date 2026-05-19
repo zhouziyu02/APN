@@ -37,46 +37,40 @@ pip install -r requirements.txt
 
 ### 2. Data Preparation
 
-Our model is evaluated on four widely used irregular time series datasets: **PhysioNet**, **MIMIC**, **HumanActivity**, and **USHCN**. The data preparation process differs slightly depending on the dataset's access restrictions.
+Raw data use a **[KAFNet](https://github.com/usail-hkust/t-PatchGNN)-style layout** under `data/` (see [data/README.md](./data/README.md)). **Train/val/test splits, `seq_len` / `pred_len`, and tsdm encoders are unchanged** from the original APN paper setting.
 
-#### 2.1 Public Datasets (Auto-Download)
-For **HumanActivity**, **PhysioNet ('12)**, and **USHCN**, you generally do not need to prepare the data manually. Our code allows for automatic downloading and preprocessing upon the first run.
-
-- **HumanActivity**: The script will automatically download and process the data. The processed files will be stored in:
-  ```
-  ./storage/datasets/HumanActivity
-  ```
-- **PhysioNet & USHCN**: These datasets are managed via the `tsdm` library. They will be automatically downloaded and cached in your home directory:
-  ```
-  ~/.tsdm/datasets/  # Processed data
-  ~/.tsdm/rawdata/   # Raw data
-  ```
-
-#### 2.2 MIMIC Dataset
-Due to privacy regulations, the **MIMIC** dataset requires credentialed access. Please follow the steps below to prepare it manually:
-
-1.  **Request Access**: Obtain the raw data from [MIMIC](https://physionet.org/content/mimiciii/1.4/). You do not need to extract the `.csv.gz` files.
-2.  **Preprocessing**: We adopt the standard preprocessing pipeline from **gru_ode_bayes**.
-    - Clone the [gru_ode_bayes](https://github.com/edebrouwer/gru_ode_bayes/tree/master/data_preproc/MIMIC) repository.
-    - Follow their instructions to generate the `complete_tensor.csv` file.
-3.  **File Placement**: Move the generated `complete_tensor.csv` to the specific path expected by our dataloader (create folders if they don't exist):
-
-```bash
-mkdir -p ~/.tsdm/rawdata/MIMIC_III_DeBrouwer2019/
-mv /path/to/your/complete_tensor.csv ~/.tsdm/rawdata/MIMIC_III_DeBrouwer2019/
+```
+data/
+├── physionet/raw/   # set-a/b/c .tar.gz
+├── mimic/raw/       # complete_tensor.csv (gru_ode_bayes)
+├── ushcn/raw/       # small_chunked_sporadic.csv
+└── activity/raw/    # ConfLongDemo_JSI.txt
 ```
 
-Once the file is in place, our code will handle the final formatting (generating `.parquet` files) automatically during the first training session.
+| Dataset | Raw file |
+|---------|----------|
+| PhysioNet | `set-a.tar.gz`, `set-b.tar.gz`, `set-c.tar.gz` |
+| MIMIC | `complete_tensor.csv` ([gru_ode_bayes prep](https://github.com/edebrouwer/gru_ode_bayes/tree/master/data_preproc/MIMIC)) |
+| USHCN | `small_chunked_sporadic.csv` |
+| Activity | `ConfLongDemo_JSI.txt` (UCI) |
+
+Processed caches are written to `data/<name>/processed/` on first training run.
 
 ### 3. Train and evaluate model
 
-- To see the model structure of APN, [click here](./models/APN.py).
-- We provide all the experiment scripts for APN and other baselines under the folder `./scripts`. For example you can reproduce the experiment results on the USHCN dataset as the following script:
+This repo includes **APN**, **tPatchGNN**, and **GraFITi** only (`models/` and `scripts/`).
+
+- APN: [models/APN.py](./models/APN.py)
+- Example (PhysioNet):
 
 ```shell
 chmod +x ./scripts/APN/P12.sh
 ./scripts/APN/P12.sh
 ```
+
+Scripts use **one GPU** (`CUDA_VISIBLE_DEVICES=0`) and **one random seed** (`--itr 1` → seed 2024 in `main.py`). Logs go to `./logs/`.
+
+Other datasets: `./scripts/<model>/{P12,MIMIC_III,USHCN,HumanActivity}.sh`
 
 ## Results
 

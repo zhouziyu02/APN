@@ -1,39 +1,30 @@
-use_multi_gpu=0
-if [ $use_multi_gpu -eq 0 ]; then
-    launch_command="python"
-else
-    launch_command="accelerate launch"
-fi
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+mkdir -p logs
+export CUDA_VISIBLE_DEVICES=0
 
-model_name="$(basename "$(dirname "$(readlink -f "$0")")")" # folder name
-
-dataset_root_path=storage/datasets/MIMIC_III
-model_id=$model_name
-dataset_name=$(basename "$0" .sh) # file name
-
-seq_len=72
-for pred_len in 3; do
-    $launch_command main.py \
-    --gpu_id 0 \
-    --is_training 1 \
-    --collate_fn "collate_fn_patch" \
-    --patch_len 12 \
-    --n_heads 1 \
-    --loss "MSE" \
-    --use_multi_gpu $use_multi_gpu \
-    --dataset_root_path $dataset_root_path \
-    --model_id $model_id \
-    --model_name $model_name \
-    --dataset_name $dataset_name \
-    --features M \
-    --seq_len $seq_len \
-    --pred_len $pred_len \
-    --enc_in 96 \
-    --train_epochs 300 \
-    --patience 5 \
-    --val_interval 1 \
-    --itr 5 \
-    --batch_size 32 \
-    --learning_rate 0.001
-done
-
+python main.py \
+  --is_training 1 \
+  --gpu_id 0 \
+  --itr 1 \
+  --model_name tPatchGNN \
+  --model_id tPatchGNN_MIMIC_III \
+  --dataset_name MIMIC_III \
+  --dataset_root_path data/mimic \
+  --collate_fn collate_fn_patch \
+  --patch_len 12 \
+  --n_heads 1 \
+  --features M \
+  --seq_len 72 \
+  --pred_len 3 \
+  --enc_in 96 --dec_in 96 --c_out 96 \
+  --loss MSE \
+  --train_epochs 300 \
+  --patience 5 \
+  --val_interval 1 \
+  --batch_size 32 \
+  --learning_rate 0.001 \
+  --tpatchgnn_te_dim 10 \
+  --node_dim 10 \
+  2>&1 | tee logs/tPatchGNN_MIMIC_III.log

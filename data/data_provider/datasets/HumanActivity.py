@@ -9,7 +9,9 @@ from sklearn import model_selection
 from utils.globals import logger
 from utils.ExpConfigs import ExpConfigs
 from utils.configs import configs
-from data.dependencies.HumanActivity.HumanActivity import HumanActivity, Activity_time_chunk
+from data.dependencies.HumanActivity.HumanActivity import Activity_time_chunk
+from data.loaders.activity import PersonActivity
+from data.data_provider.irregular_setup import prepare_local_irregular_data
 
 class Data(Dataset):
     def __init__(
@@ -48,15 +50,11 @@ class Data(Dataset):
             logger.exception(f"{self.seq_len+self.pred_len=} is too large. Expect the value smaller than 4000")
             exit(1)
 
-        boundary_dict = {
-            'train': (0, 0.9 * 0.9),
-            'val': (0.9 * 0.9, 0.9),
-            'test': (0.9, 1),
-            'test_all': (0, 1),
-        }
+        prepare_local_irregular_data(self.configs, "HumanActivity")
 
-        human_activity = HumanActivity(
-            root=self.configs.dataset_root_path
+        human_activity = PersonActivity(
+            root=self.configs.dataset_root_path,
+            download=False,
         )
 
         seen_data, test_data = model_selection.train_test_split(human_activity, train_size= 0.9, random_state = 42, shuffle = False)

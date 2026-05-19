@@ -30,7 +30,7 @@ parser.add_argument('--checkpoints', type=str, default='storage/results/', help=
 parser.add_argument('--ablation_name', type=str, default='', help='name for the ablation study, used for creating a separate directory')
 # dataset & data loader
 parser.add_argument('--dataset_name', type=str, default='ETTm1', help='dataset type')
-parser.add_argument('--dataset_root_path', type=str, default='storage/datasets/ETT/', help='root path of the data file')
+parser.add_argument('--dataset_root_path', type=str, default='', help='root path of the data file (default: data/<dataset>/ for irregular benchmarks)')
 parser.add_argument('--dataset_file_name', type=str, default=None, help='data file name')
 parser.add_argument('--features', type=str, choices=['M', 'S', "MS"], default='M', help='forecasting task; M:multivariate predict multivariate, S:univariate predict univariate, MS:multivariate predict univariate')
 parser.add_argument('--target_variable_name', type=str, default="OT", help='target variable name in regular time series datasets. Originally named as --target.')

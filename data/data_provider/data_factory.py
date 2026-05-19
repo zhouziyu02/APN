@@ -2,6 +2,23 @@ import importlib
 
 from torch.utils.data import Dataset, DataLoader
 from utils.ExpConfigs import ExpConfigs
+from data.data_provider.local_paths import default_dataset_root
+
+# CLI name -> Python module under datasets/
+DATASET_MODULE_ALIASES: dict[str, str] = {
+    "physionet": "physionet",
+    "mimic": "mimic",
+    "ushcn": "ushcn",
+    "activity": "activity",
+    "P12": "P12",
+    "MIMIC_III": "MIMIC_III",
+    "MIMIC_IV": "MIMIC_III",
+    "USHCN": "USHCN",
+    "HumanActivity": "HumanActivity",
+}
+
+IRREGULAR_DATASETS = set(DATASET_MODULE_ALIASES.keys())
+
 
 def data_provider(configs: ExpConfigs, flag: str, shuffle_flag: bool = None, drop_last: bool = None) -> tuple[Dataset, DataLoader]:
     '''
@@ -11,8 +28,11 @@ def data_provider(configs: ExpConfigs, flag: str, shuffle_flag: bool = None, dro
     '''
     # backward compatibility
     assert not (shuffle_flag or drop_last), "Please use --train_val_loader_shuffle 0/1 and --train_val_loader_drop_last 0/1 to set shuffle_flag and drop_last for train/val dataloader instead."
-    # dynamically import the desired dataset class
-    dataset_module = importlib.import_module(f"data.data_provider.datasets.{configs.dataset_name}")
+    if configs.dataset_name in IRREGULAR_DATASETS and not configs.dataset_root_path:
+        configs.dataset_root_path = default_dataset_root(configs.dataset_name)
+
+    module_name = DATASET_MODULE_ALIASES.get(configs.dataset_name, configs.dataset_name)
+    dataset_module = importlib.import_module(f"data.data_provider.datasets.{module_name}")
     Data = dataset_module.Data
 
     # try to load custom collate_fn for the dataset, if present

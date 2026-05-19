@@ -9,8 +9,9 @@ from torch.utils.data import Dataset, ConcatDataset
 from utils.globals import logger
 from utils.ExpConfigs import ExpConfigs
 from utils.configs import configs
-from data.dependencies.tsdm.tasks.ushcn_debrouwer2019 import USHCN_DeBrouwer2019
 from data.dependencies.tsdm.tasks.ushcn_debrouwer2019 import Sample
+from data.data_provider.irregular_setup import prepare_local_irregular_data
+from data.data_provider.local_tasks import build_ushcn_task
 
 warnings.filterwarnings('ignore')
 
@@ -64,9 +65,12 @@ class Data(Dataset):
             logger.exception(f"{self.seq_len+self.pred_len=} is too large. Expect the value smaller than 200")
             exit(1)
 
-        task = USHCN_DeBrouwer2019(
-            seq_len=self.seq_len - 0.5,
-            pred_len=self.pred_len
+        prepare_local_irregular_data(self.configs, "USHCN")
+
+        task = build_ushcn_task(
+            self.configs.dataset_root_path,
+            self.seq_len,
+            self.pred_len,
         )
 
         if self.flag != "val":

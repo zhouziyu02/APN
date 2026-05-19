@@ -9,8 +9,9 @@ from torch.utils.data import Dataset, ConcatDataset
 from utils.globals import logger
 from utils.ExpConfigs import ExpConfigs
 from utils.configs import configs
-from data.dependencies.tsdm.tasks.P12 import Physionet2012
 from data.dependencies.tsdm.tasks.P12 import Sample
+from data.data_provider.irregular_setup import prepare_local_irregular_data
+from data.data_provider.local_tasks import build_physionet_task
 
 warnings.filterwarnings('ignore')
 
@@ -100,9 +101,12 @@ class Data(Dataset):
             logger.exception(f"{self.seq_len+self.pred_len=} is too large. Expect the value smaller than 96")
             exit(1)
 
-        task = Physionet2012(
-            seq_len=self.seq_len - 0.5,
-            pred_len=self.pred_len
+        prepare_local_irregular_data(self.configs, "P12")
+
+        task = build_physionet_task(
+            self.configs.dataset_root_path,
+            self.seq_len,
+            self.pred_len,
         )
         
         if self.flag != "val":

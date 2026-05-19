@@ -9,6 +9,13 @@ pytorch.bin
 storage/
 log/
 logs/
+
+# Local dataset files (code-only repo; see data/README.md)
+data/*/processed/
+data/*/*.pt
+data/*/*.zip
+data/*/raw/*
+!data/**/.gitkeep
 wandb/
 test*.py
 test*.ipynb

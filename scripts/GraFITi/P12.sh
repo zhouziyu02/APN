@@ -1,41 +1,28 @@
-use_multi_gpu=0
-if [ $use_multi_gpu -eq 0 ]; then
-    launch_command="python"
-else
-    launch_command="accelerate launch"
-fi
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+mkdir -p logs
+export CUDA_VISIBLE_DEVICES=0
 
-model_name="$(basename "$(dirname "$(readlink -f "$0")")")" # folder name
-
-dataset_root_path=storage/datasets/P12
-model_id=$model_name
-dataset_name=$(basename "$0" .sh) # file name
-
-seq_len=36
-for pred_len in 3; do
-    $launch_command main.py \
-    --gpu_id 4 \
-    --is_training 1 \
-    --d_model 128 \
-    --n_layers 2 \
-    --n_heads 4 \
-    --loss "MSE" \
-    --use_multi_gpu $use_multi_gpu \
-    --dataset_root_path $dataset_root_path \
-    --model_id $model_id \
-    --model_name $model_name \
-    --dataset_name $dataset_name \
-    --features M \
-    --seq_len $seq_len \
-    --pred_len $pred_len \
-    --enc_in 36 \
-    --c_out 36 \
-    --dec_in 36 \
-    --train_epochs 300 \
-    --patience 5 \
-    --val_interval 1 \
-    --itr 5 \
-    --batch_size 32 \
-    --learning_rate 0.001
-done
-
+python main.py \
+  --is_training 1 \
+  --gpu_id 0 \
+  --itr 1 \
+  --model_name GraFITi \
+  --model_id GraFITi_P12 \
+  --dataset_name P12 \
+  --dataset_root_path data/physionet \
+  --features M \
+  --seq_len 36 \
+  --pred_len 3 \
+  --enc_in 36 --dec_in 36 --c_out 36 \
+  --d_model 128 \
+  --n_layers 2 \
+  --n_heads 4 \
+  --loss MSE \
+  --train_epochs 300 \
+  --patience 5 \
+  --val_interval 1 \
+  --batch_size 32 \
+  --learning_rate 0.001 \
+  2>&1 | tee logs/GraFITi_P12.log
